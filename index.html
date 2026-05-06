@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conciliador PRO — Sinergia REA</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    
+    <!-- External Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+    <!-- Processing Overlay -->
+    <div id="processing-overlay" class="overlay" style="display: none;">
+        <div class="loader-container">
+            <div class="spinner"></div>
+            <h2 id="loader-text">Procesando información...</h2>
+            <div class="progress-bar-container">
+                <div id="main-progress" class="progress-bar"></div>
+            </div>
+            <p style="margin-top: 15px; font-size: 12px; color: var(--text-muted);">Esto puede tardar unos segundos dependiendo del tamaño de los archivos.</p>
+        </div>
+    </div>
+
+    <div class="app-container">
+
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="brand">
+                <div class="brand-logo"><i class="fas fa-microchip"></i></div>
+                <div class="brand-text">SINERGIA <span>REA</span></div>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item active" data-target="pg-upload">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <span>Cargar Archivos</span>
+                </li>
+                <li class="nav-item" data-target="pg-reconciliation">
+                    <i class="fas fa-balance-scale"></i>
+                    <span>Conciliación</span>
+                </li>
+                <li class="nav-item" data-target="pg-expenses">
+                    <i class="fas fa-list-ul"></i>
+                    <span>Listado de Gastos</span>
+                </li>
+                <li class="nav-item" data-target="pg-accounting">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    <span>Asientos Contables</span>
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="avatar">AC</div>
+                    <div class="details">
+                        <p class="name">Contador Fiscal</p>
+                        <p class="role">Admin PRO</p>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-header">
+                <div class="header-left">
+                    <h1 id="page-title">Carga de Documentos</h1>
+                    <p id="page-subtitle">Sube tu estado de cuenta y archivo de gastos para procesar.</p>
+                </div>
+                <div class="header-right">
+                    <div class="status-indicator">
+                        <span class="dot"></span>
+                        <span class="status-text">Sistema Listo</span>
+                    </div>
+                    <div class="period-badge" id="current-period">Período: <span>Detectando...</span></div>
+                </div>
+            </header>
+
+            <!-- Pages -->
+            <div class="content-body">
+                
+                <!-- PAGE: UPLOAD -->
+                <section class="page active" id="pg-upload">
+                    <div class="upload-grid">
+                        <!-- Bank Statement Upload -->
+                        <div class="upload-card" id="drop-bank">
+                            <div class="upload-icon"><i class="fas fa-university"></i></div>
+                            <h3>Estado de Cuenta</h3>
+                            <p>PDF o Imágenes (OCR)</p>
+                            <label for="bankFile" class="file-label">
+                                <span>Seleccionar Archivos</span>
+                                <input type="file" id="bankFile" accept=".pdf, image/*" multiple hidden>
+                            </label>
+                            <div class="file-status" id="bank-status">No seleccionados</div>
+
+                        </div>
+
+                        <!-- Excel Expenses Upload -->
+                        <div class="upload-card" id="drop-excel">
+                            <div class="upload-icon"><i class="fas fa-file-excel"></i></div>
+                            <h3>Relación de Gastos</h3>
+                            <p>Archivo Excel (.xlsx, .xls)</p>
+                            <label for="excelFile" class="file-label alt">
+                                <span>Seleccionar Archivo</span>
+                                <input type="file" id="excelFile" accept=".xlsx, .xls" hidden>
+                            </label>
+                            <div class="file-status" id="excel-status">No seleccionado</div>
+                        </div>
+                    </div>
+
+                    <div class="action-bar">
+                        <button class="btn btn-primary btn-lg" id="btn-process">
+                            <i class="fas fa-magic"></i> Iniciar Procesamiento Inteligente
+                        </button>
+                    </div>
+                </section>
+
+
+                <!-- PAGE: RECONCILIATION SUMMARY -->
+                <section class="page" id="pg-reconciliation">
+                    <div class="dashboard-stats">
+                        <div class="stat-card">
+                            <div class="stat-icon blue"><i class="fas fa-bank"></i></div>
+                            <div class="stat-data">
+                                <span class="stat-val" id="stat-bank-count">0</span>
+                                <span class="stat-lbl">Movimientos Banco</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon yellow"><i class="fas fa-receipt"></i></div>
+                            <div class="stat-data">
+                                <span class="stat-val" id="stat-excel-count">0</span>
+                                <span class="stat-lbl">Gastos en Excel</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+                            <div class="stat-data">
+                                <span class="stat-val" id="stat-match-count">0</span>
+                                <span class="stat-lbl">Conciliados</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon red"><i class="fas fa-exclamation-triangle"></i></div>
+                            <div class="stat-data">
+                                <span class="stat-val" id="stat-diff-count">0</span>
+                                <span class="stat-lbl">Discrepancias</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <div class="table-header">
+                            <h3>Resumen de Conciliación Bancaria</h3>
+                            <div class="table-actions">
+                                <button class="btn btn-outline" id="btn-export-reconciliation"><i class="fas fa-download"></i> Exportar</button>
+                            </div>
+                        </div>
+                        <div class="scrollable-table">
+                            <table id="table-reconciliation">
+                                <thead>
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Concepto Banco</th>
+                                        <th>Monto Banco</th>
+                                        <th>Gasto Asociado</th>
+                                        <th>Estado</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Dynamic content -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PAGE: EXPENSES LIST -->
+                <section class="page" id="pg-expenses">
+
+                    <!-- Panel resumen de totales -->
+                    <!-- Panel resumen de totales desglosado -->
+                    <div class="expenses-summary-grid" id="expenses-summary" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+                        <div class="exp-sum-card">
+                            <div class="exp-sum-icon" style="background:rgba(255,214,0,0.15);color:#FFD600"><i class="fas fa-dollar-sign"></i></div>
+                            <div class="exp-sum-data">
+                                <span class="exp-sum-val" id="sum-total-general">$0.00</span>
+                                <span class="exp-sum-lbl">Gasto Total</span>
+                            </div>
+                        </div>
+                        <div class="exp-sum-card">
+                            <div class="exp-sum-icon" style="background:rgba(0,87,255,0.15);color:#0057FF"><i class="fas fa-percent"></i></div>
+                            <div class="exp-sum-data" style="flex:1;">
+                                <span class="exp-sum-lbl" style="font-weight:bold;margin-bottom:5px;">Base Subtotal 16%</span>
+                                <div style="display:flex; justify-content:space-between; font-size:11px;">
+                                    <span>💳 Elec:</span> <span id="sum-subtotal16-elec" style="font-family:monospace;font-weight:600;">$0.00</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; font-size:11px;">
+                                    <span>💵 Efec:</span> <span id="sum-subtotal16-cash" style="font-family:monospace;font-weight:600;">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="exp-sum-card">
+                            <div class="exp-sum-icon" style="background:rgba(0,200,100,0.15);color:#00c864"><i class="fas fa-file-invoice-dollar"></i></div>
+                            <div class="exp-sum-data" style="flex:1;">
+                                <span class="exp-sum-lbl" style="font-weight:bold;margin-bottom:5px;">IVA Acreditable 16%</span>
+                                <div style="display:flex; justify-content:space-between; font-size:11px;">
+                                    <span>💳 Elec:</span> <span id="sum-iva16-elec" style="font-family:monospace;font-weight:600;">$0.00</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; font-size:11px;">
+                                    <span>💵 Efec:</span> <span id="sum-iva16-cash" style="font-family:monospace;font-weight:600;">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="exp-sum-card">
+                            <div class="exp-sum-icon" style="background:rgba(255,45,120,0.15);color:#FF2D78"><i class="fas fa-gas-pump"></i></div>
+                            <div class="exp-sum-data" style="flex:1;">
+                                <span class="exp-sum-lbl" style="font-weight:bold;margin-bottom:5px;">Base Sub 0% / IEPS</span>
+                                <div style="display:flex; justify-content:space-between; font-size:11px;">
+                                    <span>💳 Elec:</span> <span id="sum-subtotal0-elec" style="font-family:monospace;font-weight:600;">$0.00</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; font-size:11px;">
+                                    <span>💵 Efec:</span> <span id="sum-subtotal0-cash" style="font-family:monospace;font-weight:600;">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="exp-sum-card exp-sum-card--check" style="flex-direction:column; align-items:flex-start; padding:10px;">
+                            <span class="exp-sum-lbl" style="font-weight:bold; margin-bottom:5px;"><i class="fas fa-chart-pie" style="margin-right:5px;color:#aaa"></i> Totales Globales</span>
+                            <div style="display:flex; justify-content:space-between; font-size:11px; width:100%; border-bottom:1px solid var(--border); padding-bottom:3px; margin-bottom:3px;">
+                                <span>Total Deducible:</span> <span id="sum-total-deductible" style="color:#00c864; font-weight:700;">$0.00</span>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; font-size:11px; width:100%;">
+                                <span>Total NO Deducible:</span> <span id="sum-total-nodeductible" style="color:#FF2D78; font-weight:700;">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <div class="table-header">
+                            <h3>Listado Detallado de Gastos</h3>
+                            <div class="filter-bar">
+                                <select id="filter-payment-method">
+                                    <option value="all">Todas las formas de pago</option>
+                                    <option value="electronic">💳 Transferencia / Tarjeta</option>
+                                    <option value="cash">💵 Efectivo</option>
+                                </select>
+                                <button class="btn-csv" id="btn-export-expenses"><i class="fas fa-file-csv"></i> Exportar CSV</button>
+                            </div>
+                        </div>
+                        <div class="scrollable-table">
+                            <table id="table-expenses">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Cuenta</th>
+                                        <th>Descripción</th>
+                                        <th>Subtotal 16%</th>
+                                        <th>IVA 16%</th>
+                                        <th>Sub 0% / IEPS</th>
+                                        <th>Total</th>
+                                        <th>Estatus</th>
+                                        <th>Deducibilidad</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Dynamic content -->
+                                </tbody>
+                                <tfoot>
+                                    <tr class="total-row">
+                                        <td colspan="3">TOTALES GENERALES</td>
+                                        <td id="total-base">$0.00</td>
+                                        <td id="total-iva">$0.00</td>
+                                        <td id="total-ieps">$0.00</td>
+                                        <td id="total-general">$0.00</td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PAGE: ACCOUNTING ENTRIES -->
+                <section class="page" id="pg-accounting">
+                    <div class="accounting-header">
+                        <div class="alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <span>Los gastos en efectivo se han agrupado en una única póliza resumen al final.</span>
+                        </div>
+                        <button class="btn btn-primary" id="btn-copy-accounting"><i class="fas fa-copy"></i> Copiar Todo al Portapapeles</button>
+                    </div>
+                    <div id="accounting-container">
+                        <!-- Dynamic Pólizas will be rendered here -->
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal: Manual Reconciliation -->
+    <div id="modal-manual" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Conciliación Manual</h3>
+                <span class="close-modal">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="manual-match-container">
+                    <div class="match-side">
+                        <h4>Transacción Banco</h4>
+                        <div id="selected-bank-info" class="selected-box">Selecciona una transacción...</div>
+                    </div>
+                    <div class="match-icon"><i class="fas fa-link"></i></div>
+                    <div class="match-side">
+                        <h4>Registro Excel</h4>
+                        <div id="selected-excel-info" class="selected-box">Selecciona un gasto...</div>
+                    </div>
+                </div>
+                <div class="manual-lists">
+                    <div class="list-col">
+                        <input type="text" id="search-bank" placeholder="Buscar en banco...">
+                        <ul id="list-unmatched-bank" class="manual-list"></ul>
+                    </div>
+                    <div class="list-col">
+                        <input type="text" id="search-excel" placeholder="Buscar en excel...">
+                        <ul id="list-unmatched-excel" class="manual-list"></ul>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="btn-cancel-manual">Cancelar</button>
+                <button class="btn btn-primary" id="btn-confirm-manual" disabled>Confirmar Conciliación</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
